@@ -57,7 +57,7 @@ jobs:
           gitleaks version
 
       - name: Scan git history
-        run: gitleaks detect --source . --redact --no-banner --exit-code 1
+        run: gitleaks detect --source . --redact --no-banner --verbose --exit-code 1
 
   verify:
     name: Install, test, and build
@@ -251,17 +251,31 @@ jobs:
             *) echo "Unknown package manager: $PM" >&2; exit 1 ;;
           esac
 
-      - name: Set up Python from .python-version
-        if: steps.detect.outputs.python == 'true' && hashFiles('.python-version') != ''
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
+      - name: Read Python version
+        id: pyver
+        if: steps.detect.outputs.python == 'true'
+        run: |
+          set -euo pipefail
+          version="3.12"
+          if [ -f .python-version ]; then
+            while IFS= read -r line || [ -n "$line" ]; do
+              line="${line%%#*}"
+              line="${line//[[:space:]]/}"
+              line="${line#python-}"
+              if [ -n "$line" ]; then
+                version="$line"
+                break
+              fi
+            done < .python-version
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Python ${version}"
 
       - name: Set up Python
-        if: steps.detect.outputs.python == 'true' && hashFiles('.python-version') == ''
+        if: steps.detect.outputs.python == 'true'
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ steps.pyver.outputs.version }}
 
       - name: Install Python dependencies
         if: steps.detect.outputs.python == 'true'
