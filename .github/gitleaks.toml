@@ -1,0 +1,19 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Content hashes, public Solana mints, placeholders, and env files covered by the tracked-env check."
+paths = [
+  '''(^|/)\.aos-manifest\.json$''',
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.(local|development|production|test)(\.local)?$''',
+  '''(^|/)\.venv/''',
+]
+regexTarget = "secret"
+regexes = [
+  '''[0-9]{2}-[a-z0-9-]+\.mdc''',
+  '''replace-with-32-byte-hex-or-passphrase''',
+  '''EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v''',
+  '''DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263''',
+  '''EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm''',
+]

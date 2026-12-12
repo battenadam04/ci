@@ -26,20 +26,28 @@ jobs:
       - name: Block tracked .env files
         run: |
           set -euo pipefail
-          found=0
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              .env|*/.env)
-                printf '%s\n' "$path"
-                found=1
+          secret_env() {
+            local base
+            base=$(basename "$1")
+            case "$base" in
+              .env|.env.local|.env.development|.env.development.local|.env.production|.env.production.local|.env.test|.env.test.local)
+                return 0
                 ;;
             esac
+            return 1
+          }
+          found=0
+          while IFS= read -r -d '' path; do
+            if secret_env "$path"; then
+              printf '%s\n' "$path"
+              found=1
+            fi
           done < <(git ls-files -z)
           if [ "$found" -eq 1 ]; then
-            echo "Tracked .env files are not allowed. .env.example, .env.sample, and .env.template are fine."
+            echo "Tracked env files are not allowed. .env.example, .env.sample, and .env.template are fine."
             exit 1
           fi
-          echo "No tracked .env files."
+          echo "No tracked env files."
 
       - name: Install gitleaks
         env:
@@ -57,7 +65,14 @@ jobs:
           gitleaks version
 
       - name: Scan git history
-        run: gitleaks detect --source . --redact --no-banner --verbose --exit-code 1
+        run: |
+          set -euo pipefail
+          config=/tmp/gitleaks.toml
+          curl -fsSL -o "$config" https://raw.githubusercontent.com/battenadam04/ci/main/.github/gitleaks.toml
+          if [ "${GITHUB_REPOSITORY}" = "battenadam04/ci" ] && [ -f .github/gitleaks.toml ]; then
+            config=.github/gitleaks.toml
+          fi
+          gitleaks detect --source . --config "$config" --redact --no-banner --verbose --exit-code 1
 
   verify:
     name: Install, test, and build
